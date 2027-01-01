@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CobaDulu — Try it before you buy it</title>
+<meta name="description" content="AI virtual try-on with size and budget check for online and thrift shoppers. Powered by Clothsy AI.">
+<style>
+  :root{--ink:#221a14;--mut:#7a6a5c;--bg:#faf5ee;--card:#fff;--acc:#b5492e;--acc2:#2e6b5e;--line:#eadfce}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:22px 18px 8px;max-width:980px;margin:auto}
+  h1{margin:0;font-size:34px;letter-spacing:-.5px} h1 span{color:var(--acc)}
+  .sub{color:var(--mut);margin:6px 0 0;max-width:640px;line-height:1.45}
+  main{max-width:980px;margin:auto;padding:14px 18px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  h2{margin:0 0 10px;font-size:17px}
+  .steps{display:flex;gap:6px;margin:12px 0 2px;flex-wrap:wrap}
+  .step{font-size:12px;padding:5px 10px;border-radius:99px;background:#f1e6d6;color:var(--mut)}
+  .step.on{background:var(--acc);color:#fff}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input[type=number],select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff}
+  .drop{border:1.5px dashed #d8c3a5;border-radius:14px;padding:14px;text-align:center;cursor:pointer;background:#fffaf3}
+  .drop img{max-width:100%;max-height:240px;border-radius:10px;display:none;margin:auto}
+  .drop p{margin:4px 0;color:var(--mut);font-size:13px}
+  .catalog{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .item{border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;text-align:center;background:#fff}
+  .item.sel{outline:2px solid var(--acc)}
+  .item svg{width:64px;height:64px}
+  .item b{display:block;font-size:13px;margin-top:4px}.item small{color:var(--mut)}
+  .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.4;margin:14px 0;color:var(--ink)}
+  .consent input{margin-top:2px;width:18px;height:18px;flex:none}
+  button{width:100%;padding:14px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:#fff;color:var(--acc2);border:1.5px solid var(--acc2);margin-top:10px}
+  #resultWrap{position:relative;border-radius:14px;overflow:hidden;background:#f1e6d6;min-height:320px;display:flex;align-items:center;justify-content:center}
+  #resultWrap img{width:100%;display:block}
+  #placeholder{color:var(--mut);padding:30px;text-align:center;line-height:1.5}
+  .ailabel{position:absolute;left:10px;bottom:10px;background:rgba(20,14,10,.78);color:#fff;font-size:11px;padding:4px 9px;border-radius:99px;display:none}
+  .verdict{margin-top:12px;padding:12px;border-radius:12px;background:#eef5f1;border:1px solid #cfe3d9;font-size:14px;line-height:1.55;display:none}
+  .verdict b{color:var(--acc2)}
+  #status{font-size:13px;color:var(--mut);margin-top:10px;min-height:18px}
+  .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  .looks figure{margin:0}.looks img{width:100%;border-radius:10px}.looks figcaption{font-size:11px;color:var(--mut)}
+  footer{max-width:980px;margin:auto;padding:0 18px 34px;color:var(--mut);font-size:12.5px;line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>Coba<span>Dulu</span></h1>
+  <p class="sub">Try it on your own photo <b>before</b> you buy it. Built for first-time online shoppers,
+  thrift and resale sellers, and anyone tired of returns that cost more than the dress.
+  Powered by the Clothsy AI Virtual Try-On API.</p>
+  <div class="steps"><span class="step on">1 · Your photo</span><span class="step on">2 · Pick a garment</span>
+  <span class="step on">3 · Size &amp; budget check</span><span class="step on">4 · See yourself in it</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · Your photo (adult, with consent)</h2>
+    <div class="drop" id="personDrop" role="button" tabindex="0" aria-label="Add your photo">
+      <img id="personPreview" alt="Your uploaded photo">
+      <p><b>Tap to add your photo</b><br>Full-length, facing the camera works best. JPEG/PNG, max 4 MB.</p>
+    </div>
+    <input type="file" id="personFile" accept="image/jpeg,image/png" hidden>
+
+    <h2 style="margin-top:18px">2 · Pick a garment</h2>
+    <div class="catalog" id="catalog"></div>
+    <label>…or upload a garment photo (e.g. a thrift listing)</label>
+    <div class="drop" id="garmentDrop" role="button" tabindex="0" aria-label="Add a garment photo">
+      <img id="garmentPreview" alt="Uploaded garment">
+      <p><b>Tap to add a garment photo</b><br>One garment per image works best.</p>
+    </div>
+    <input type="file" id="garmentFile" accept="image/jpeg,image/png" hidden>
+
+    <h2 style="margin-top:18px">3 · Size &amp; budget check</h2>
+    <div class="row">
+      <div><label>Height (cm)</label><input type="number" id="height" value="158" min="120" max="210"></div>
+      <div><label>Weight (kg)</label><input type="number" id="weight" value="58" min="30" max="180"></div>
+      <div><label>Budget (Rp)</label><input type="number" id="budget" value="150000" min="0" step="5000"></div>
+    </div>
+    <label>Uploaded garment price (Rp, optional)</label><input type="number" id="uploadPrice" value="0" min="0" step="5000">
+    <label>Fit preference</label>
+    <select id="fit"><option value="regular">Regular</option><option value="relaxed">Relaxed / modest</option><option value="fitted">Fitted</option></select>
+
+    <label class="consent"><input type="checkbox" id="consent">
+      <span>I am an adult and I agree that my photo is processed by a virtual try-on service to create this image.
+      I have the rights to use both images.</span></label>
+
+    <button id="go" disabled>See me in it</button>
+    <div id="status" aria-live="polite">Add your photo, pick a garment, tick consent.</div>
+  </section>
+
+  <section class="card">
+    <h2>4 · Your try-on</h2>
+    <div id="resultWrap">
+      <div id="placeholder">Your try-on appears here.<br>Demo mode composites locally;<br>with a server API key it calls Clothsy AI for a realistic result.</div>
+      <img id="result" alt="AI try-on result" style="display:none">
+      <span class="ailabel" id="aiLabel">AI-generated try-on</span>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <button class="ghost" id="save" disabled>Save to my lookbook</button>
+    <button class="ghost" id="share" disabled>Share verdict on WhatsApp</button>
+    <button class="ghost" id="download" disabled>Download try-on image</button>
+    <button class="ghost" id="clearLooks">Clear my lookbook</button>
+    <h2 style="margin-top:18px">My lookbook</h2>
+    <div class="looks" id="looks"></div>
+  </section>
+</main>
+
+<footer>
+  Privacy: in live mode your photo is sent from our server to Clothsy AI only to create the try-on;
+  uploaded images expire after 24 hours and are deleted automatically (latest 35 days). The API key never reaches your browser.
+  Every result is labelled AI-generated. Never use someone else's photo without their consent, and never photos of minors.
+</footer>
+
+<script>
+const GARMENTS = [
+  {id:'kebaya', name:'Modern kebaya top', price:129000, color:'#b5492e', shape:'top'},
+  {id:'dress',  name:'Linen summer dress', price:189000, color:'#2e6b5e', shape:'dress'},
+  {id:'batik',  name:'Batik shirt', price:99000, color:'#7a4a21', shape:'top'},
+  {id:'cardigan',name:'Knit cardigan', price:149000, color:'#c98a2d', shape:'top'},
+  {id:'skirt',  name:'Pleated midi skirt', price:119000, color:'#5b4a8a', shape:'skirt'},
+  {id:'thrift', name:'Thrift denim jacket', price:75000, color:'#33526b', shape:'top'},
+];
+let personDataUrl=null, garmentDataUrl=null, selected=GARMENTS[0], lastResult=null, lastVerdict='';
+
+function garmentSvg(g){
+  const paths={top:'M22 8 L10 20 L18 28 L18 56 L46 56 L46 28 L54 20 L42 8 Q32 16 22 8Z',
+    dress:'M24 6 L40 6 L36 24 L48 58 L16 58 L28 24Z',
+    skirt:'M20 10 L44 10 L52 56 L12 56Z'};
+  return `<svg viewBox="0 0 64 64"><path d="${paths[g.shape]}" fill="${g.color}"/></svg>`;
+}
+function garmentPng(g){
+  // Render the catalog garment to a PNG data URL so live mode can upload it.
+  return new Promise(ok=>{
+    const img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=512;c.height=512;
+      const x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,512,512);
+      x.drawImage(img,56,56,400,400);ok(c.toDataURL('image/png'));};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${garmentSvg(g).replace(/<\/?svg[^>]*>/g,'')}</svg>`);
+  });
+}
+const catalog=document.getElementById('catalog');
+GARMENTS.forEach(g=>{
+  const d=document.createElement('div');d.className='item'+(g===selected?' sel':'');
+  d.innerHTML=`${garmentSvg(g)}<b>${g.name}</b><small>Rp${g.price.toLocaleString('id-ID')}</small>`;
+  d.onclick=async()=>{selected=g;garmentDataUrl=await garmentPng(g);
+    document.querySelectorAll('.item').forEach(e=>e.classList.remove('sel'));d.classList.add('sel');refresh();};
+  catalog.appendChild(d);
+});
+garmentPng(selected).then(u=>{garmentDataUrl=u;refresh();});
+
+function wireDrop(dropId,fileId,imgId,setter){
+  const drop=document.getElementById(dropId),file=document.getElementById(fileId),img=document.getElementById(imgId);
+  drop.onclick=()=>file.click();
+  drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();file.click();}};
+  file.onchange=()=>{const f=file.files[0];if(!f)return;
+    if(f.size>4*1024*1024){status('That image is over 4 MB. Please pick a smaller one.');return;}
+    const r=new FileReader();r.onload=()=>{setter(r.result);img.src=r.result;img.style.display='block';refresh();};
+    r.readAsDataURL(f);};
+}
+wireDrop('personDrop','personFile','personPreview',u=>personDataUrl=u);
+wireDrop('garmentDrop','garmentFile','garmentPreview',u=>{garmentDataUrl=u;selected=null;
+  document.querySelectorAll('.item').forEach(e=>e.classList.remove('sel'));});
+
+const $=id=>document.getElementById(id);
+function status(t){$('status').textContent=t;}
+function refresh(){
+  const ok=personDataUrl&&garmentDataUrl&&$('consent').checked;
+  $('go').disabled=!ok;
+  status(ok?'Ready. One try-on costs one credit in live mode.':
+    'Add your photo, pick a garment, tick consent.');
+}
+$('consent').onchange=refresh;
+
+function sizeVerdict(){
+  const h=+$('height').value||158,w=+$('weight').value||58,fit=$('fit').value;
+  const bmi=w/((h/100)**2);
+  let size=bmi<19?'S':bmi<23?'M':bmi<27?'L':bmi<31?'XL':'XXL';
+  if(fit==='relaxed'&&size!=='XXL')size=['S','M','L','XL','XXL'][['S','M','L','XL','XXL'].indexOf(size)+1];
+  if(fit==='fitted'&&size!=='S')size=['S','M','L','XL','XXL'][['S','M','L','XL','XXL'].indexOf(size)-1];
+  const price=selected?selected.price:(+$('uploadPrice').value||0),budget=+$('budget').value||0;
+  const name=selected?selected.name:'Uploaded garment';
+  const money=!price?'Price unknown — check the listing before you pay.':
+    price<=budget?`Rp${price.toLocaleString('id-ID')} is inside your Rp${budget.toLocaleString('id-ID')} budget.`:
+    `Rp${price.toLocaleString('id-ID')} is over your Rp${budget.toLocaleString('id-ID')} budget — think twice.`;
+  return {size,text:`<b>${name}</b> — suggested size <b>${size}</b> (${fit} fit). ${money}
+    If the size is wrong, a return usually costs Rp15.000–30.000 in shipping; trying first is cheaper.`};
+}
+
+async function demoComposite(){
+  // Local stand-in so the full flow demos without an API key. Clearly labelled.
+  const load=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
+  const [p,g]=await Promise.all([load(personDataUrl),load(garmentDataUrl)]);
+  const c=document.createElement('canvas');c.width=720;c.height=960;const x=c.getContext('2d');
+  const scale=Math.max(720/p.width,960/p.height);
+  x.drawImage(p,(720-p.width*scale)/2,(960-p.height*scale)/2,p.width*scale,p.height*scale);
+  x.globalAlpha=.88;x.drawImage(g,150,300,420,420);x.globalAlpha=1;
+  x.fillStyle='rgba(20,14,10,.8)';x.fillRect(0,916,720,44);
+  x.fillStyle='#fff';x.font='22px system-ui';x.fillText('Demo preview — connect Clothsy AI for the realistic try-on',24,945);
+  return c.toDataURL('image/png');
+}
+
+$('go').onclick=async()=>{
+  $('go').disabled=true;status('Creating your try-on… live results usually take under 30 seconds.');
+  let resultUrl=null,mode='live';
+  try{
+    const r=await fetch('/api/tryon',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({personDataUrl,garmentDataUrl,
+        title:selected?selected.name:'Garment',consent:true})});
+    const data=await r.json().catch(()=>({}));
+    if(r.ok&&data.resultUrl)resultUrl=data.resultUrl;
+    else if(data.code==='NO_API_KEY'){mode='demo';resultUrl=await demoComposite();}
+    else throw new Error(data.code||('HTTP '+r.status));
+  }catch(e){
+    if(e.message==='Failed to fetch'){mode='demo';resultUrl=await demoComposite();}
+    else{status('Try-on failed ('+e.message+'). No credit is charged for a failed try-on.');$('go').disabled=false;return;}
+  }
+  lastResult=resultUrl;
+  $('placeholder').style.display='none';
+  $('result').src=resultUrl;$('result').style.display='block';
+  $('aiLabel').style.display='block';
+  const v=sizeVerdict();lastVerdict=v.text.replace(/<[^>]+>/g,'');
+  $('verdict').innerHTML=v.text;$('verdict').style.display='block';
+  $('save').disabled=false;$('share').disabled=false;$('download').disabled=false;
+  status(mode==='live'?'Done — realistic Clothsy AI try-on.':'Done — demo preview. Add CLOTHSY_API_KEY on the server for the realistic result.');
+  $('go').disabled=false;
+};
+
+$('save').onclick=()=>{
+  if(!lastResult)return;
+  const looks=JSON.parse(localStorage.getItem('cobadulu-looks')||'[]');
+  looks.unshift({img:lastResult,label:selected?selected.name:'Uploaded garment'});
+  try{localStorage.setItem('cobadulu-looks',JSON.stringify(looks.slice(0,9)));}catch(e){}
+  renderLooks();status('Saved to your lookbook on this device.');
+};
+function renderLooks(){
+  const looks=JSON.parse(localStorage.getItem('cobadulu-looks')||'[]');
+  $('looks').innerHTML=looks.map(l=>`<figure><img src="${l.img}" alt="Saved try-on"><figcaption>${l.label}</figcaption></figure>`).join('')
+    ||'<p style="color:var(--mut);font-size:13px">Nothing saved yet.</p>';
+}
+renderLooks();
+$('download').onclick=()=>{
+  if(!lastResult)return;
+  const a=document.createElement('a');a.href=lastResult;a.download='cobadulu-tryon.png';a.click();
+};
+$('clearLooks').onclick=()=>{localStorage.removeItem('cobadulu-looks');renderLooks();status('Lookbook cleared from this device.');};
+$('share').onclick=()=>{
+  const text=encodeURIComponent('CobaDulu verdict: '+lastVerdict);
+  window.open('https://wa.me/?text='+text,'_blank');
+};
+</script>
+</body>
+</html>
